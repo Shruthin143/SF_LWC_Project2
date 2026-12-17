@@ -15,4 +15,10 @@ export default class ClockDropDown extends LightningElement {
         });
        this.dispatchEvent(event);
     }
+
+    @api
+    reset(value){
+        this.template.querySelector('select').value = value;
+        this.callParent(value);
+    }
 }

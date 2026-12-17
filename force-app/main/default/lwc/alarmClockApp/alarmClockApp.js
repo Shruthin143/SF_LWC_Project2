@@ -1,14 +1,27 @@
 import { LightningElement } from 'lwc';
 import AlarmClockAssets from '@salesforce/resourceUrl/AlarmClockAssets'
 export default class AlarmClockApp extends LightningElement {
-  clockImage = AlarmClockAssets+'/AlarmClockAssets/clock.png'
+  clockImage = AlarmClockAssets+'/AlarmClockAssets/clock.png';
+  ringtone =new Audio(AlarmClockAssets+'/AlarmClockAssets/Clocksound.mp3');
   currentTime = ''
   hours =[]
   minutes = []
   meridiems =['AM', 'PM']
-  hourSelected = ''
-  minuteSelected = ''
-  meridiemSelected = ''
+  hourSelected;
+  minuteSelected;
+  meridiemSelected;
+  alarmTime
+  isAlarmSet = false;
+  isAlarmTriggered = false;
+
+  get isFieldNotSelected(){
+    const val = this.hourSelected && this.minuteSelected && this.meridiemSelected;
+    return !val;
+  }
+
+  get shakeImage(){
+    return this.isAlarmTriggered ? 'shake' : '';
+  }
   connectedCallback(){
     this.createHoursOptions()
     this.createMinutesOptions()
@@ -31,7 +44,12 @@ export default class AlarmClockApp extends LightningElement {
       min = min<10 ? "0"+min : min
       sec  = sec<10 ? "0"+sec : sec
   
-      this.currentTime = `${hour}:${min}:${sec} ${ampm}`
+      this.currentTime = `${hour}:${min}:${sec} ${ampm}`;
+      if(this.alarmTime === `${hour}:${min} ${ampm}`){
+        this.isAlarmTriggered = true;
+        this.ringtone.play();
+        this.ringtone.loop = true;
+      }
 
     }, 1000)
   }
@@ -52,16 +70,29 @@ export default class AlarmClockApp extends LightningElement {
   optionHandler(event){
     const { label, value } = event.detail;
     if(label === 'Hour(s)'){
-      console.log('Hour(s) selected:', value);
       this.hourSelected = value;
     }else if(label === 'Minute(s)'){
-      console.log('Minute(s) selected:', value);
       this.minuteSelected = value;
     }else if(label === 'AM/PM'){
-      console.log('AM/PM selected:', value);
+
       this.meridiemSelected = value;
     }else{
         console.log('Unknown label:', label, 'with value:', value);
     }
+  }
+  setAlarmHandler(){
+    this.alarmTime = `${this.hourSelected}:${this.minuteSelected} ${this.meridiemSelected}`;
+    this.isAlarmSet = true;
+
+  }
+  clearAlarmHandler(){
+    this.alarmTime = '';
+    this.isAlarmSet = false;
+    this.isAlarmTriggered = false;
+    this.ringtone.pause();
+    const elements = this.template.querySelectorAll('c-clock-drop-down');
+    Array.from(elements).forEach(element => {
+        element.reset('');
+    });
   }
 }
